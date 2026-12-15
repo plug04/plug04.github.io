@@ -210,6 +210,19 @@
   .drop.over{border-color:var(--pine);background:var(--pine-tint)}
   .drop b{font-size:14px}
   .member-row.former{opacity:.72}
+  .tgrow{display:flex;align-items:center;gap:14px;padding:9px 0;border-bottom:1px solid var(--rule-soft)}
+  .tgrow:last-child{border-bottom:0}
+  .tgrow.set{background:var(--pine-tint)}
+  .tgn{font-family:var(--mono);font-size:12px;color:var(--muted);width:42px;flex:none;text-align:right}
+  .tgtext{flex:1;min-width:0;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .tgrow select{width:auto;max-width:230px;flex:none;font-size:13px;padding:6px 8px}
+  .tgrow .alias{width:150px;flex:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  @media (max-width:620px){
+    .tgrow{flex-wrap:wrap;gap:6px}
+    .tgtext{flex-basis:100%;white-space:normal;overflow:visible}
+    .tgrow select{width:100%;max-width:none;flex:1}
+    .tgrow .alias{width:auto}
+  }
   .tprow{display:flex;align-items:center;gap:10px;padding:5px 0;border-bottom:1px solid var(--rule-soft)}
   .tprow:last-child{border-bottom:0}
   .tpnum{font-family:var(--mono);font-size:10px;color:var(--muted);flex:none}
@@ -220,19 +233,6 @@
   .qrow{display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid var(--rule-soft);font-size:13px}
   .qrow:last-child{border-bottom:0}
   .prow.newname{border-color:var(--amber);background:var(--amber-tint)}
-  .taskrow{padding:10px 0;border-bottom:1px solid var(--rule-soft)}
-  .taskrow:last-child{border-bottom:0}
-  .chips.small{gap:5px}
-  .chips.small .chip{padding:4px 9px;font-size:11.5px}
-
-  .rpt-wrap{overflow-x:auto;border:1px solid var(--rule);border-radius:var(--r);background:var(--card);padding-bottom:14px}
-  .rpt-table{width:100%;border-collapse:collapse;font-size:13px}
-  .rpt-table th,.rpt-table td{padding:8px 12px;text-align:right;border-bottom:1px solid var(--rule-soft);white-space:nowrap}
-  .rpt-table th{font-family:var(--mono);font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:600;text-align:right}
-  .rpt-table td:first-child,.rpt-table th:first-child{text-align:left;position:sticky;left:0;background:var(--card)}
-  .rpt-table tbody tr:hover td{background:var(--paper)}
-  .rpt-table tr.rpt-total td{font-weight:600;border-top:1.5px solid var(--rule);border-bottom:0}
-  .rpt-table td:empty::after{content:'–';color:var(--rule)}
 
   .storagebar{background:var(--flag-tint);border-bottom:1px solid #F0D2CB;color:#7C2A1B;font-size:13px;line-height:1.5}
   .storagebar .wrap{padding-top:10px;padding-bottom:10px}
@@ -298,7 +298,20 @@
     .speaker-foot .btn.primary{flex:1}
 
     /* task + project stacks instead of squeezing side by side */
-    .tprow{flex-wrap:wrap;gap:6px;padding:9px 0}
+    .tgrow{display:flex;align-items:center;gap:14px;padding:9px 0;border-bottom:1px solid var(--rule-soft)}
+  .tgrow:last-child{border-bottom:0}
+  .tgrow.set{background:var(--pine-tint)}
+  .tgn{font-family:var(--mono);font-size:12px;color:var(--muted);width:42px;flex:none;text-align:right}
+  .tgtext{flex:1;min-width:0;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .tgrow select{width:auto;max-width:230px;flex:none;font-size:13px;padding:6px 8px}
+  .tgrow .alias{width:150px;flex:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  @media (max-width:620px){
+    .tgrow{flex-wrap:wrap;gap:6px}
+    .tgtext{flex-basis:100%;white-space:normal;overflow:visible}
+    .tgrow select{width:100%;max-width:none;flex:1}
+    .tgrow .alias{width:auto}
+  }
+  .tprow{flex-wrap:wrap;gap:6px;padding:9px 0}
     .tptext{flex-basis:100%;white-space:normal;overflow:visible}
     .tprow select{max-width:none;width:100%;flex:1}
 
@@ -336,7 +349,7 @@
       <button class="tab" data-tab="people" role="tab">People</button>
       <button class="tab" data-tab="team" role="tab">Team</button>
       <button class="tab" data-tab="projects" role="tab">Projects</button>
-      <button class="tab" data-tab="report" role="tab">Report</button>
+      <button class="tab" data-tab="untagged" role="tab">Untagged</button>
       <button class="tab" data-tab="sync" role="tab">Sync</button>
     </div>
   </nav>
@@ -370,7 +383,7 @@ function lsGet(k){ try{ const v=LS&&LS.getItem(k); return v?JSON.parse(v):null; 
 function lsSet(k,v){ try{ if(LS){ v===null ? LS.removeItem(k) : LS.setItem(k,JSON.stringify(v)); } }catch(e){} }
 
 const cloud = {
-  cfg: null, session: null, lastError: '',
+  cfg: null, session: null, lastError: '', role: 'editor',
   configured(){ return !!(this.cfg && this.cfg.url && this.cfg.key); },
   ready(){ return this.configured() && !!(this.session && this.session.access_token); },
   load(){ this.cfg = lsGet(CFG_KEY); this.session = lsGet(SESS_KEY); },
@@ -418,6 +431,21 @@ const cloud = {
     return this.setSession(j, email);
   },
 
+  /* 'viewer' only if the roles table says so; any failure leaves full access,
+     so a missing table or a dropped connection never locks an editor out */
+  async loadRole(){
+    this.role='editor';
+    const email=(this.session&&this.session.email)||'';
+    if(!email) return;
+    try{
+      const res=await this.req('/rest/v1/user_roles?select=role&email=eq.'+encodeURIComponent(email));
+      if(!res.ok) return;
+      const rows=await res.json();
+      if(rows.length && rows[0].role==='viewer') this.role='viewer';
+    }catch(e){}
+  },
+  viewer(){ return this.ready() && this.role==='viewer'; },
+
   async get(key){
     const res = await this.req('/rest/v1/app_data?select=value&key=eq.'+encodeURIComponent(key));
     if(!res.ok) throw new Error('read failed '+res.status);
@@ -443,6 +471,8 @@ const cloud = {
   }
 };
 
+function readOnly(){ return cloud.viewer(); }
+
 function storageMode(){
   if(cloud.ready()) return 'cloud';
   if(window.storage) return 'account';
@@ -466,6 +496,7 @@ const store = {
   },
   async set(k,v){
     const m = storageMode();
+    if(readOnly()){ toast('This account can view the log but not change it'); return false; }
     mem.set(k, JSON.stringify(v));
     if(m==='cloud'){
       try{ await cloud.set(k,v); lsSet(k,v); return true; }    // local copy doubles as an offline cache
@@ -479,6 +510,7 @@ const store = {
   },
   async del(k){
     const m = storageMode();
+    if(readOnly()){ toast('This account can view the log but not change it'); return; }
     mem.delete(k);
     if(m==='cloud'){ try{ await cloud.del(k); }catch(e){} lsSet(k,null); return; }
     if(m==='account'){ try{ await window.storage.delete(k, false); }catch(e){} return; }
@@ -591,42 +623,33 @@ function detectProject(text){
   return best;
 }
 
-/* tasks are stored as {t: text, p: projectId, status, helpFrom, helpNote};
-   older saves used plain strings, or {t,p} with status/helpFrom/helpNote per PERSON —
-   both are upgraded on load. */
+/* tasks are stored as {t: text, p: projectId}; older saves used plain strings */
 function asTask(x){
-  if(x && typeof x==='object'){
-    return {t:String(x.t||''), p:x.p||'', status:x.status||'', helpFrom:x.helpFrom||[], helpNote:x.helpNote||''};
-  }
+  if(x && typeof x==='object') return {t:String(x.t||''), p:x.p||''};
   const t=String(x||'');
-  return {t, p:detectProject(t), status:'', helpFrom:[], helpNote:''};
+  return {t, p:detectProject(t)};
 }
 function normalizeDay(d){
-  Object.values(d.entries||{}).forEach(e=>{
-    e.tasks=(e.tasks||[]).map(asTask).filter(x=>x.t);
-    /* migrate a legacy per-person status/helpFrom/helpNote onto every task,
-       and 'out' onto a standalone away flag — a one-time upgrade */
-    if(e.status!==undefined){
-      if(e.status==='out') e.awayType='away';
-      else if(e.status) e.tasks.forEach(tk=>{ if(!tk.status) tk.status=e.status; });
-      if(e.helpFrom && e.helpFrom.length) e.tasks.forEach(tk=>{ if(!tk.helpFrom||!tk.helpFrom.length) tk.helpFrom=[...e.helpFrom]; });
-      if(e.helpNote) e.tasks.forEach(tk=>{ if(!tk.helpNote) tk.helpNote=e.helpNote; });
-      delete e.status; delete e.helpFrom; delete e.helpNote;
-    }
-    if(e.away===true && !e.awayType) e.awayType='away';
-    delete e.away;
-    if(e.awayType===undefined) e.awayType='';
-    if(e.awayProject===undefined) e.awayProject='';
-  });
+  Object.values(d.entries||{}).forEach(e=>{ e.tasks=(e.tasks||[]).map(asTask).filter(x=>x.t); });
   return d;
 }
-/* the person-day-level view of status derived from their tasks — 'blocked' beats 'help' */
-function entryFlag(e){
-  if(!e) return '';
-  const tasks=e.tasks||[];
-  if(tasks.some(t=>t.status==='blocked')) return 'blocked';
-  if(tasks.some(t=>t.status==='help')) return 'help';
-  return '';
+
+function mergeDay(localDay, cloudDay){
+  if(!cloudDay) return localDay;
+  if(!localDay) return cloudDay;
+  const out = JSON.parse(JSON.stringify(cloudDay));
+  out.entries = out.entries || {};
+  Object.entries(localDay.entries||{}).forEach(([id, le])=>{
+    const ce = out.entries[id];
+    if(!ce){ out.entries[id] = le; return; }
+    const seen = new Set((ce.tasks||[]).map(t=>t.t));
+    ce.tasks = (ce.tasks||[]).concat((le.tasks||[]).filter(t=>!seen.has(t.t)));
+    ce.helpFrom = [...new Set((ce.helpFrom||[]).concat(le.helpFrom||[]))];
+    if(!ce.helpNote && le.helpNote) ce.helpNote = le.helpNote;
+    if(le.status && le.status!=='ok') ce.status = le.status;
+    ce.touched = true;
+  });
+  return out;
 }
 
 /* ---------- state ---------- */
@@ -659,13 +682,13 @@ function prettyDate(iso){
 function toast(msg){ const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(t._t); t._t=setTimeout(()=>t.classList.remove('show'),2200); }
 
 /* ---------- day model ---------- */
-function blankEntry(){ return {tasks:[], awayType:'', awayProject:'', touched:false}; }
+function blankEntry(){ return {tasks:[], status:'', helpFrom:[], helpNote:'', touched:false}; }
 function blankDay(date){ return {date, updatedAt:null, entries:{}}; }
 function entryOf(id){
   if(!S.day.entries[id]) S.day.entries[id]=blankEntry();
   return S.day.entries[id];
 }
-function isCaptured(e){ return !!e && (e.touched || (e.tasks&&e.tasks.length) || e.awayType); }
+function isCaptured(e){ return !!e && (e.touched || (e.tasks&&e.tasks.length) || e.status==='out'); }
 
 /* ---------- persistence ---------- */
 function markSaving(){ const el=document.getElementById('savestate'); el.textContent='Saving…'; el.classList.remove('on'); }
@@ -687,8 +710,18 @@ async function saveProjects(){ await store.set(K_PROJ, S.projects); }
 
 async function loadDay(date){
   if(S.cache.has(date)) return S.cache.get(date);
-  const d = normalizeDay(await store.get(K_DAY(date)) || blankDay(date));
+  let d = normalizeDay(await store.get(K_DAY(date)) || blankDay(date));
   if(!d.entries) d.entries={};
+  /* signed in, but this device still holds notes taken before signing in:
+     show the union so nothing looks lost while it waits to be uploaded */
+  if(store.mode==='cloud' && LS){
+    const localCopy = lsGet(K_DAY(date));
+    if(localCopy){
+      const lt=Object.values(localCopy.entries||{}).reduce((n,e)=>n+((e.tasks||[]).length),0);
+      const ct=Object.values(d.entries||{}).reduce((n,e)=>n+((e.tasks||[]).length),0);
+      if(lt>ct) d = normalizeDay(mergeDay(localCopy, d));
+    }
+  }
   S.cache.set(date,d);
   return d;
 }
@@ -905,11 +938,12 @@ async function importRows(rows, date, mode){
     if(!r.memberId){ skipped++; return; }
     if(!day.entries[r.memberId]) day.entries[r.memberId]=blankEntry();
     const e=day.entries[r.memberId];
-    const tasks=r.items.map(s=>s.trim()).filter(Boolean).map(t=>({
-      t, p:detectProject(t), status:sniffStatus(t), helpFrom:mentionsIn(t, r.memberId).ids, helpNote:''
-    }));
+    const tasks=r.items.map(s=>s.trim()).filter(Boolean).map(t=>({t, p:detectProject(t)}));
     const have=new Set(e.tasks.map(x=>x.t));
     e.tasks = mode==='replace' ? tasks : e.tasks.concat(tasks.filter(x=>!have.has(x.t)));
+    if(r.status && !e.status) e.status = r.status;
+    if(!e.status) e.status='ok';
+    e.helpFrom = [...new Set(e.helpFrom.concat(r.helpFrom||[]))].filter(id=>id!==r.memberId);
     e.touched=true;
     used++;
   });
@@ -947,10 +981,16 @@ async function importQueue(){
    ============================================================ */
 const view = () => document.getElementById('view');
 
+const VIEWER_TABS = ['summary','people','sync'];
 function render(){
+  const ro = readOnly();
+  document.querySelectorAll('.tab').forEach(b=>{
+    b.hidden = ro && !VIEWER_TABS.includes(b.dataset.tab);
+  });
+  if(ro && !VIEWER_TABS.includes(S.tab)) S.tab='summary';
   document.querySelectorAll('.tab').forEach(b=>b.setAttribute('aria-selected', String(b.dataset.tab===S.tab)));
   document.getElementById('brandsub').textContent = '08:00 · ' + prettyDate(S.date);
-  ({standup:renderStandup, summary:renderSummary, import:renderImport, people:renderPeople, team:renderTeam, projects:renderProjects, report:renderReport, sync:renderSync}[S.tab])();
+  ({standup:renderStandup, summary:renderSummary, import:renderImport, people:renderPeople, team:renderTeam, projects:renderProjects, untagged:renderUntagged, sync:renderSync}[S.tab])();
 }
 
 /* ---------- Standup ---------- */
@@ -963,8 +1003,8 @@ function renderStandup(){
   const rail = R.map((m,i)=>{
     const e=S.day.entries[m.id];
     let cls='dot';
-    if(e && e.awayType) cls+=' out';
-    else if(entryFlag(e)) cls+=' flag';
+    if(e && (e.status==='blocked'||e.status==='help')) cls+=' flag';
+    else if(e && e.status==='out') cls+=' out';
     else if(isCaptured(e)) cls+=' done';
     const count = e && e.tasks ? e.tasks.length : 0;
     return `<li><button class="roll-item" data-goto="${m.id}" aria-current="${m.id===S.active}">
@@ -979,6 +1019,7 @@ function renderStandup(){
   const e = entryOf(m.id);
   const idx = R.findIndex(x=>x.id===m.id);
   const next = R[(idx+1)%R.length];
+  const showHelp = e.status==='help'||e.status==='blocked';
 
   view().innerHTML = `
   <div class="standup">
@@ -998,27 +1039,43 @@ function renderStandup(){
           <h3>${esc(m.name)}${m.thai&&norm(m.thai)!==norm(m.name)?` <span style="color:var(--muted);font-weight:400">${esc(m.thai)}</span>`:''}</h3>
           <div class="sub">${esc(m.role||'role not set')}${m.note?' · '+esc(m.note):''}</div>
         </div>
-        <button class="chip st-out" data-awaytype="away" aria-pressed="${e.awayType==='away'}" style="flex:none">${e.awayType==='away'?'Away today':'Mark away'}</button>
-        <button class="chip st-out" data-awaytype="leave" aria-pressed="${e.awayType==='leave'}" style="flex:none">${e.awayType==='leave'?'On leave':'Leave'}</button>
       </div>
-      ${e.awayType==='away' ? `
-      <div class="field">
-        <label for="awayproj">Away for which project</label>
-        <select id="awayproj">
-          <option value="">— pick a project —</option>
-          ${S.projects.map(p=>`<option value="${p.id}" ${e.awayProject===p.id?'selected':''}>${esc(p.name)}</option>`).join('')}
-        </select>
-      </div>`:''}
 
       <div class="field">
         <label for="tasks">What they will do today — one task per line</label>
         <textarea id="tasks" rows="6" placeholder="แก้ bug watchman&#10;เก็บเอกสาร ISO&#10;Live Stream แก้ไข">${esc((e.tasks||[]).map(x=>x.t).join('\n'))}</textarea>
       </div>
 
-      <div class="field" style="margin-bottom:0">
-        <label>Per task <span style="text-transform:none;letter-spacing:0">— project guessed from the wording, status and who they're working with are per line</span></label>
-        <div id="taskdetail"></div>
+      <div class="field">
+        <label>Project per task <span style="text-transform:none;letter-spacing:0">— guessed from the wording, change any that are wrong</span></label>
+        <div id="taskproj"></div>
       </div>
+
+      <div class="field">
+        <label>Status</label>
+        <div class="chips">
+          <button class="chip st-ok" data-status="ok" aria-pressed="${e.status==='ok'}">On track</button>
+          <button class="chip st-help" data-status="help" aria-pressed="${e.status==='help'}">Needs help</button>
+          <button class="chip st-block" data-status="blocked" aria-pressed="${e.status==='blocked'}">Blocked</button>
+          <button class="chip st-out" data-status="out" aria-pressed="${e.status==='out'}">Away</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Working with, or waiting on</label>
+        <div class="chips">
+          ${R.filter(x=>x.id!==m.id).map(x=>
+            `<button class="chip" data-help="${x.id}" aria-pressed="${(e.helpFrom||[]).includes(x.id)}">${esc(x.name)}</button>`).join('')}
+        </div>
+      </div>
+
+      ${showHelp ? `
+      <div class="helpbox ${e.status==='blocked'?'blocked':''}">
+        <div class="field" style="margin-bottom:0">
+          <label for="helpnote">${e.status==='blocked'?"What is blocking them":"What they need help with"}</label>
+          <textarea id="helpnote" rows="2" placeholder="Waiting for the test DB refresh before regression can start">${esc(e.helpNote||'')}</textarea>
+        </div>
+      </div>`:''}
 
       <div class="speaker-foot">
         <span class="note">Saves as you type. <b>Ctrl</b> + <b>Enter</b> moves to the next person.</span>
@@ -1033,57 +1090,35 @@ function renderStandup(){
   const ta = document.getElementById('tasks');
   ta.addEventListener('input', ()=>{
     const en = entryOf(S.active);
-    const prev = new Map((en.tasks||[]).map(x=>[x.t, x]));
+    const prev = new Map((en.tasks||[]).map(x=>[x.t, x.p]));
     en.tasks = ta.value.split('\n').map(s=>s.trim()).filter(Boolean)
-      .map(t=> prev.has(t) ? {...prev.get(t), t} : {t, p:detectProject(t), status:'', helpFrom:[], helpNote:''});
+      .map(t=>({t, p: prev.has(t) ? prev.get(t) : detectProject(t)}));
     en.touched = true;
-    queueSave(); refreshRail(); paintTaskDetails();
+    if(!en.status) en.status='ok';
+    queueSave(); refreshRail(); paintTaskProjects();
   });
   ta.addEventListener('keydown', ev=>{
     if(ev.key==='Enter' && (ev.ctrlKey||ev.metaKey)){ ev.preventDefault(); S.active=next.id; renderStandup(); }
   });
+  const hn = document.getElementById('helpnote');
+  if(hn) hn.addEventListener('input', ()=>{ const en=entryOf(S.active); en.helpNote=hn.value; en.touched=true; queueSave(); });
   if(S._focused !== S.active){ ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); S._focused = S.active; }
-  const ap = document.getElementById('awayproj');
-  if(ap) ap.addEventListener('change', ()=>{ const en=entryOf(S.active); en.awayProject=ap.value; en.touched=true; queueSave(); });
-  paintTaskDetails();
+  paintTaskProjects();
 }
 
-function paintTaskDetails(){
-  const box=document.getElementById('taskdetail'); if(!box) return;
-  const m = memberById(S.active);
-  const e = entryOf(S.active);
-  const tasks = e.tasks||[];
-  if(!tasks.length){ box.innerHTML='<div class="note">Type a task above — its project, status, and who it involves show up here.</div>'; return; }
-  const R = activeRoster();
-  const projOpts = sel => `<option value="">— no project —</option>` +
+function paintTaskProjects(){
+  const box=document.getElementById('taskproj'); if(!box) return;
+  const e=entryOf(S.active);
+  const tasks=e.tasks||[];
+  if(!tasks.length){ box.innerHTML='<div class="note">Type a task above and its project appears here.</div>'; return; }
+  const opts = sel => `<option value="">— no project —</option>` +
     S.projects.map(p=>`<option value="${p.id}" ${sel===p.id?'selected':''}>${esc(p.name)}</option>`).join('');
   box.innerHTML = tasks.map((x,i)=>`
-    <div class="taskrow">
-      <div class="tprow" style="border-bottom:0;padding-bottom:0">
-        <span class="tpnum">${String(i+1).padStart(2,'0')}</span>
-        <span class="tptext" title="${esc(x.t)}">${esc(x.t)}</span>
-        <select data-taskproj="${i}" class="${x.p?'set':''}">${projOpts(x.p)}</select>
-      </div>
-      <div class="chips small" style="margin:6px 0 0 26px">
-        <button class="chip st-ok" data-taskstatus="${i}:ok" aria-pressed="${x.status==='ok'}">On track</button>
-        <button class="chip st-help" data-taskstatus="${i}:help" aria-pressed="${x.status==='help'}">Needs help</button>
-        <button class="chip st-block" data-taskstatus="${i}:blocked" aria-pressed="${x.status==='blocked'}">Blocked</button>
-      </div>
-      <div class="chips small" style="margin:6px 0 0 26px">
-        ${R.filter(p=>p.id!==m.id).map(p=>
-          `<button class="chip" data-taskhelp="${i}:${p.id}" aria-pressed="${(x.helpFrom||[]).includes(p.id)}">${esc(p.name)}</button>`).join('')}
-      </div>
-      ${(x.status==='help'||x.status==='blocked')?`
-      <div class="helpbox ${x.status==='blocked'?'blocked':''}" style="margin:8px 0 0 26px">
-        <textarea data-tasknote="${i}" rows="2" placeholder="${x.status==='blocked'?'What is blocking this':'What they need help with'}">${esc(x.helpNote||'')}</textarea>
-      </div>`:''}
+    <div class="tprow">
+      <span class="tpnum">${String(i+1).padStart(2,'0')}</span>
+      <span class="tptext" title="${esc(x.t)}">${esc(x.t)}</span>
+      <select data-taskproj="${i}" class="${x.p?'set':''}">${opts(x.p)}</select>
     </div>`).join('');
-  box.querySelectorAll('[data-tasknote]').forEach(ta=>{
-    ta.addEventListener('input', ()=>{
-      const en=entryOf(S.active); const i=+ta.dataset.tasknote;
-      if(en.tasks[i]){ en.tasks[i].helpNote=ta.value; en.touched=true; queueSave(); }
-    });
-  });
 }
 
 function refreshRail(){
@@ -1097,8 +1132,8 @@ function refreshRail(){
     const id=btn.dataset.goto, e=S.day.entries[id];
     const dot=btn.querySelector('.dot'); if(!dot) return;
     dot.className='dot';
-    if(e && e.awayType) dot.classList.add('out');
-    else if(entryFlag(e)) dot.classList.add('flag');
+    if(e && (e.status==='blocked'||e.status==='help')) dot.classList.add('flag');
+    else if(e && e.status==='out') dot.classList.add('out');
     else if(isCaptured(e)) dot.classList.add('done');
     btn.querySelector('.roll-meta').textContent = e&&e.tasks&&e.tasks.length ? e.tasks.length : '–';
   });
@@ -1112,8 +1147,8 @@ function renderSummary(){
       <div class="empty">Nothing recorded for this day yet. Capture it on <b>Standup</b>, or paste yesterday's paper notes into <b>Import notes</b>.</div>`;
     return;
   }
-  const flags = entries.filter(x=>entryFlag(x.e));
-  const away = entries.filter(x=>x.e.awayType);
+  const flags = entries.filter(x=>x.e.status==='help'||x.e.status==='blocked');
+  const away = entries.filter(x=>x.e.status==='out');
   const taskCount = entries.reduce((n,x)=>n+(x.e.tasks?x.e.tasks.length:0),0);
   const byProj = {};
   entries.forEach(({m,e})=>(e.tasks||[]).forEach(x=>{
@@ -1122,32 +1157,27 @@ function renderSummary(){
   }));
   const projOrder = Object.keys(byProj).sort((a,b)=>byProj[b].length-byProj[a].length);
 
-  const taskLine = x => `<li>${esc(x.t)}${x.p?` <span class="ptag">${esc(projectName(x.p))}</span>`:''}
-      ${x.status==='blocked'?' <span class="tag block">Blocked</span>':x.status==='help'?' <span class="tag help">Needs help</span>':''}
-      ${(x.helpFrom||[]).length?` <span class="note">· with ${x.helpFrom.map(id=>esc((memberById(id)||{}).name||'')).filter(Boolean).join(', ')}</span>`:''}
-      ${x.helpNote?`<div class="note" style="margin-top:2px">↳ ${esc(x.helpNote)}</div>`:''}
-    </li>`;
-
-  const lines = entries.filter(x=>!x.e.awayType).map(({m,e})=>`
+  const lines = entries.filter(x=>x.e.status!=='out').map(({m,e})=>`
     <div class="line">
       <div class="line-name">${esc(m.name)}${isFormer(m)?'<br><span style="color:var(--muted);font-size:10px">former</span>':''}</div>
       <div class="line-body">
-        ${e.tasks&&e.tasks.length?`<ul>${e.tasks.map(taskLine).join('')}</ul>`:'<span class="note">No tasks noted</span>'}
+        ${e.tasks&&e.tasks.length?`<ul>${e.tasks.map(x=>`<li>${esc(x.t)}${x.p?` <span class="ptag">${esc(projectName(x.p))}</span>`:''}</li>`).join('')}</ul>`:'<span class="note">No tasks noted</span>'}
+        ${e.helpNote?`<div class="note" style="margin-top:6px">↳ ${esc(e.helpNote)}</div>`:''}
+        ${(e.helpFrom||[]).length?`<div class="note" style="margin-top:4px">With ${e.helpFrom.map(id=>esc((memberById(id)||{}).name||'')).filter(Boolean).join(', ')}</div>`:''}
       </div>
-      <div>${entryFlag(e)==='blocked'?'<span class="tag block">Blocked</span>':entryFlag(e)==='help'?'<span class="tag help">Needs help</span>':'<span class="tag ok">On track</span>'}</div>
+      <div>${e.status==='blocked'?'<span class="tag block">Blocked</span>':e.status==='help'?'<span class="tag help">Needs help</span>':'<span class="tag ok">On track</span>'}</div>
     </div>`).join('');
 
-  const flowRows = flags.flatMap(({m,e})=>(e.tasks||[]).filter(x=>x.status==='help'||x.status==='blocked').map(x=>{
-    const who = (x.helpFrom||[]).map(id=>memberById(id)).filter(Boolean);
+  const flowRows = flags.map(({m,e})=>{
+    const who = (e.helpFrom||[]).map(id=>memberById(id)).filter(Boolean);
     return `<div class="flow">
       <span class="who">${esc(m.name)}</span>
-      <span class="note" style="max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(x.t)}</span>
       <span class="arrow">needs →</span>
       <span class="who">${who.length? who.map(w=>esc(w.name)).join(', ') : '<span class="note">not assigned yet</span>'}</span>
-      ${x.helpNote?`<span class="note">· ${esc(x.helpNote)}</span>`:''}
-      ${x.status==='blocked'?'<span class="tag block">Blocked</span>':'<span class="tag help">Help</span>'}
+      ${e.helpNote?`<span class="note">· ${esc(e.helpNote)}</span>`:''}
+      ${e.status==='blocked'?'<span class="tag block">Blocked</span>':'<span class="tag help">Help</span>'}
     </div>`;
-  })).join('');
+  }).join('');
 
   view().innerHTML = `
     <h2>Summary · ${esc(prettyDate(S.date))}</h2>
@@ -1172,7 +1202,7 @@ function renderSummary(){
 
     <h2>Today by person</h2>
     <div class="digest">${lines}</div>
-    ${away.length?`<p class="note" style="margin-top:10px">${away.map(x=>esc(x.m.name)+(x.e.awayType==='leave'?' (leave)':x.e.awayProject?` (away — ${esc(projectName(x.e.awayProject))})`:' (away)')).join(', ')}</p>`:''}
+    ${away.length?`<p class="note" style="margin-top:10px">Away: ${away.map(x=>esc(x.m.name)).join(', ')}</p>`:''}
 
     <h2>Share</h2>
     <div class="row" style="margin-bottom:14px">
@@ -1186,23 +1216,19 @@ function renderSummary(){
 function buildMarkdown(date, day){
   const out=[`# Daily standup — ${prettyDate(date)}`,''];
   const rows=S.roster.map(m=>({m,e:day.entries[m.id]})).filter(x=>isCaptured(x.e));
-  const away=rows.filter(x=>x.e.awayType);
+  const flags=rows.filter(x=>x.e.status==='help'||x.e.status==='blocked');
+  const away=rows.filter(x=>x.e.status==='out');
   out.push('## Today');
-  rows.filter(x=>!x.e.awayType).forEach(({m,e})=>{
+  rows.filter(x=>x.e.status!=='out').forEach(({m,e})=>{
     out.push(`**${m.name}**${m.role?` · ${m.role}`:''}`);
-    (e.tasks||[]).forEach(x=>{
-      const who=(x.helpFrom||[]).map(id=>(memberById(id)||{}).name).filter(Boolean).join(', ');
-      let line=`- ${x.t}${x.p?`  [${projectName(x.p)}]`:''}`;
-      if(x.status==='blocked') line+=' *(blocked)*'; else if(x.status==='help') line+=' *(needs help)*';
-      if(who) line+=` — with ${who}`;
-      out.push(line);
-      if(x.helpNote) out.push(`  ↳ ${x.helpNote}`);
-    });
+    (e.tasks||[]).forEach(x=>out.push(`- ${x.t}${x.p?`  [${projectName(x.p)}]`:''}`));
     if(!e.tasks||!e.tasks.length) out.push('- (no tasks noted)');
+    const withWho=(e.helpFrom||[]).map(id=>(memberById(id)||{}).name).filter(Boolean).join(', ');
+    if(withWho) out.push(`- _with ${withWho}_`);
     out.push('');
   });
   const bp={};
-  rows.filter(x=>!x.e.awayType).forEach(({m,e})=>(e.tasks||[]).forEach(x=>{
+  rows.filter(x=>x.e.status!=='out').forEach(({m,e})=>(e.tasks||[]).forEach(x=>{
     const k=x.p?projectName(x.p):'Untagged'; (bp[k]=bp[k]||[]).push(m.name);
   }));
   const bpKeys=Object.keys(bp).sort((a,b)=>bp[b].length-bp[a].length);
@@ -1211,19 +1237,15 @@ function buildMarkdown(date, day){
     bpKeys.forEach(k=>out.push(`- **${k}** (${bp[k].length}) — ${[...new Set(bp[k])].join(', ')}`));
     out.push('');
   }
-  const flagRows=rows.flatMap(({m,e})=>(e.tasks||[]).filter(x=>x.status==='help'||x.status==='blocked').map(x=>({m,x})));
-  if(flagRows.length){
+  if(flags.length){
     out.push('## Needs help / blocked');
-    flagRows.forEach(({m,x})=>{
-      const who=(x.helpFrom||[]).map(id=>(memberById(id)||{}).name).filter(Boolean).join(', ');
-      out.push(`- **${m.name}** — ${x.t} → ${who||'unassigned'}${x.helpNote?` — ${x.helpNote}`:''}${x.status==='blocked'?' *(blocked)*':''}`);
+    flags.forEach(({m,e})=>{
+      const who=(e.helpFrom||[]).map(id=>(memberById(id)||{}).name).filter(Boolean).join(', ');
+      out.push(`- **${m.name}** → ${who||'unassigned'}${e.helpNote?` — ${e.helpNote}`:''}${e.status==='blocked'?' *(blocked)*':''}`);
     });
     out.push('');
   }
-  if(away.length){
-    out.push(`## Away`);
-    away.forEach(x=>out.push(`- ${x.m.name}${x.e.awayType==='leave'?' (leave)':x.e.awayProject?` (away — ${projectName(x.e.awayProject)})`:' (away)'}`));
-  }
+  if(away.length){ out.push(`## Away`); out.push(away.map(x=>x.m.name).join(', ')); }
   return out.join('\n');
 }
 
@@ -1403,12 +1425,12 @@ async function renderPeople(){
   const m=memberById(S.personId);
   const mine=days.map(d=>({date:d.date,e:d.entries[m.id]})).filter(x=>isCaptured(x.e));
   const tasks=mine.reduce((n,x)=>n+(x.e.tasks?x.e.tasks.length:0),0);
-  const flagged=mine.filter(x=>entryFlag(x.e));
+  const flagged=mine.filter(x=>x.e.status==='help'||x.e.status==='blocked');
   const partners={};
-  mine.forEach(x=>(x.e.tasks||[]).forEach(tk=>(tk.helpFrom||[]).forEach(id=>partners[id]=(partners[id]||0)+1)));
+  mine.forEach(x=>(x.e.helpFrom||[]).forEach(id=>partners[id]=(partners[id]||0)+1));
   days.forEach(d=>Object.keys(d.entries||{}).forEach(id=>{
     if(id===m.id) return;
-    (d.entries[id].tasks||[]).forEach(tk=>{ if((tk.helpFrom||[]).includes(m.id)) partners[id]=(partners[id]||0)+1; });
+    if((d.entries[id].helpFrom||[]).includes(m.id)) partners[id]=(partners[id]||0)+1;
   }));
   const top=Object.entries(partners).sort((a,b)=>b[1]-a[1]).slice(0,4);
 
@@ -1451,13 +1473,10 @@ async function renderPeople(){
 
         <h2>Log · last ${days.length} recorded day${days.length===1?'':'s'}</h2>
         ${mine.length?`<div class="daylog">${mine.map(x=>`
-          <div class="daylog-day ${entryFlag(x.e)?'has-flag':''}">
-            <div class="daylog-date">${esc(prettyDate(x.date))} ${entryFlag(x.e)==='blocked'?'<span class="tag block">Blocked</span>':entryFlag(x.e)==='help'?'<span class="tag help">Help</span>':x.e.awayType==='leave'?'<span class="tag">Leave</span>':x.e.awayType==='away'?`<span class="tag">Away${x.e.awayProject?' — '+esc(projectName(x.e.awayProject)):''}</span>`:''}</div>
-            ${x.e.tasks&&x.e.tasks.length?`<ul style="margin:0;padding-left:18px">${x.e.tasks.map(tk=>`<li style="font-size:14px;line-height:1.6">${esc(tk.t)}${tk.p?` <span class="ptag">${esc(projectName(tk.p))}</span>`:''}
-              ${tk.status==='blocked'?' <span class="tag block">Blocked</span>':tk.status==='help'?' <span class="tag help">Help</span>':''}
-              ${(tk.helpFrom||[]).length?`<div class="note" style="margin-top:2px">with ${tk.helpFrom.map(id=>esc((memberById(id)||{}).name||'')).filter(Boolean).join(', ')}</div>`:''}
-              ${tk.helpNote?`<div class="note" style="margin-top:2px">↳ ${esc(tk.helpNote)}</div>`:''}
-            </li>`).join('')}</ul>`:'<span class="note">No tasks noted</span>'}
+          <div class="daylog-day ${x.e.status==='blocked'||x.e.status==='help'?'has-flag':''}">
+            <div class="daylog-date">${esc(prettyDate(x.date))} ${x.e.status==='blocked'?'<span class="tag block">Blocked</span>':x.e.status==='help'?'<span class="tag help">Help</span>':x.e.status==='out'?'<span class="tag">Away</span>':''}</div>
+            ${x.e.tasks&&x.e.tasks.length?`<ul style="margin:0;padding-left:18px">${x.e.tasks.map(tk=>`<li style="font-size:14px;line-height:1.6">${esc(tk.t)}${tk.p?` <span class="ptag">${esc(projectName(tk.p))}</span>`:''}</li>`).join('')}</ul>`:'<span class="note">No tasks noted</span>'}
+            ${x.e.helpNote?`<div class="note" style="margin-top:4px">↳ ${esc(x.e.helpNote)}${(x.e.helpFrom||[]).length?' · with '+x.e.helpFrom.map(id=>esc((memberById(id)||{}).name||'')).join(', '):''}</div>`:''}
           </div>`).join('')}</div>`
         :`<div class="empty">Nothing logged for ${esc(m.name)} yet.</div>`}
       </section>
@@ -1474,7 +1493,7 @@ function renderTeam(){
           <input type="text" value="${esc(m.name)}" data-edit="name" data-id="${m.id}" style="max-width:150px" aria-label="Name">
           <input type="text" value="${esc(m.thai||'')}" data-edit="thai" data-id="${m.id}" placeholder="ชื่อเล่นไทย" style="max-width:130px" aria-label="Thai name">
           <select data-edit="role" data-id="${m.id}" style="max-width:180px" aria-label="Role">
-            ${['','Full-stack developer','Tester','Project coordinator','DevOps','Software support','Sales','Marketing','Team lead','Intern'].map(r=>`<option ${r===(m.role||'')?'selected':''}>${r||'— role —'}</option>`).join('')}
+            ${['','Full-stack developer','Tester','Project coordinator','DevOps','Software support','Team lead','Intern'].map(r=>`<option ${r===(m.role||'')?'selected':''}>${r||'— role —'}</option>`).join('')}
           </select>
           <button class="btn quiet" data-toggleactive="${m.id}" style="color:${isFormer(m)?'var(--pine)':'var(--muted)'}">${isFormer(m)?'Bring back':'Mark as former'}</button>
           <button class="btn quiet" data-remove="${m.id}">Remove</button>
@@ -1521,7 +1540,9 @@ function renderTeam(){
 function renderSync(){
   const mode=store.mode;
   const status = mode==='cloud'
-    ? `<span class="tag ok">Shared</span> Signed in as <b>${esc(cloud.session.email||'')}</b>. Every device that signs in sees this same log.`
+    ? (readOnly()
+      ? `<span class="tag">View only</span> Signed in as <b>${esc(cloud.session.email||'')}</b>. This account can read the log but not change it.`
+      : `<span class="tag ok">Shared</span> Signed in as <b>${esc(cloud.session.email||'')}</b>. Every device that signs in sees this same log.`)
     : cloud.configured()
       ? `<span class="tag help">Not signed in</span> The project is set up but this device is not signed in, so it is still saving locally only.`
       : `<span class="tag">Local only</span> This device keeps its own copy. Connect a Supabase project to share one log across your laptop and phone.`;
@@ -1552,11 +1573,15 @@ function renderSync(){
         <div><b>${esc(cloud.session.email||'')}</b><div class="note">Signed in on this device</div></div>
         <button class="btn" data-sbout="1">Sign out</button>
       </div>
+      ${(S.pending&&S.pending.length)?`<div class="helpbox" style="margin-top:14px">
+        <b>${S.pending.length} day${S.pending.length===1?'':'s'} still only on this device</b>
+        <div class="note" style="margin-top:6px">${S.pending.map(p=>`${esc(p.date)} · ${p.localTasks} task${p.localTasks===1?'':'s'}${p.cloudTasks?` (shared copy has ${p.cloudTasks})`:''}`).join('<br>')}</div>
+      </div>`:''}
       <div class="row" style="margin-top:16px">
-        <button class="btn" data-sbpush="1">Upload this device's local data</button>
+        ${readOnly()?'':'<button class="btn primary" data-sbpush="1">Upload this device\'s local data</button>'}
         <button class="btn quiet" data-sbtest="1">Test connection</button>
       </div>
-      <p class="note" style="margin-top:10px">Upload copies anything saved on this device up to the shared log. Run it once, from the laptop that has your history. Where the same day exists in both, this device wins.</p>
+      <p class="note" style="margin-top:10px">Upload merges anything saved on this device into the shared log. Tasks from both copies are kept — nothing is replaced — so it is safe to run from any device, and safe to run twice. The team list and projects are only sent up if the shared log has none yet.</p>
     </div>` : `
     <div class="panel">
       <div class="field">
@@ -1580,25 +1605,161 @@ function renderSync(){
     </div>`;
 }
 
+/* days sitting on this device that the shared log does not have (or has less of) */
+async function unsyncedLocal(){
+  if(!LS || !cloud.ready()) return [];
+  const localKeys = Object.keys(LS).filter(k=>k.startsWith('standup:'));
+  if(!localKeys.length) return [];
+  let cloudMap = new Map();
+  try{ (await cloud.all('standup:')).forEach(r=>cloudMap.set(r.key, r.value)); }
+  catch(e){ return []; }
+  const out=[];
+  for(const k of localKeys){
+    const lv = lsGet(k); if(!lv) continue;
+    const lt = Object.values(lv.entries||{}).reduce((n,e)=>n+((e.tasks||[]).length),0);
+    if(!lt) continue;
+    const cv = cloudMap.get(k);
+    const ct = cv ? Object.values(cv.entries||{}).reduce((n,e)=>n+((e.tasks||[]).length),0) : -1;
+    if(!cv || lt > ct) out.push({key:k, date:k.replace('standup:',''), localTasks:lt, cloudTasks:Math.max(ct,0)});
+  }
+  return out.sort((a,b)=>a.date.localeCompare(b.date));
+}
+
 async function pushLocal(){
   if(!LS){ toast('Nothing stored on this device'); return; }
-  const keys = Object.keys(LS).filter(k=>k.startsWith('standup:')||k==='roster:v1'||k===K_PROJ||k==='projects:version'||k==='migrated:interns');
-  let n=0;
-  for(const k of keys){
+  const meta = Object.keys(LS).filter(k=>k==='roster:v1'||k===K_PROJ||k==='projects:version'||k==='migrated:interns');
+  const dayKeys = Object.keys(LS).filter(k=>k.startsWith('standup:'));
+  let n=0, failed=0;
+
+  /* roster and projects: only seed them if the shared log has none, so a
+     second device never flattens the team list someone else already set up */
+  for(const k of meta){
     const v=lsGet(k); if(v===null) continue;
-    try{ await cloud.set(k,v); n++; }catch(e){ console.error(e); }
+    try{
+      const existing = await cloud.get(k);
+      if(existing===null){ await cloud.set(k,v); n++; }
+    }catch(e){ failed++; }
   }
-  toast(`Uploaded ${n} record${n===1?'':'s'}`);
+  for(const k of dayKeys){
+    const lv=lsGet(k); if(!lv) continue;
+    try{
+      const cv = await cloud.get(k);
+      const merged = mergeDay(lv, cv);
+      await cloud.set(k, merged);
+      n++;
+    }catch(e){ console.error(e); failed++; }
+  }
+  toast(failed ? `Uploaded ${n}, ${failed} failed — check the connection` : `Uploaded ${n} record${n===1?'':'s'}`);
   await reloadEverything();
 }
 
+async function checkUnsynced(){
+  const bar=document.getElementById('storagebar'), txt=document.getElementById('storagebar-text');
+  if(!bar) return;
+  const pending = await unsyncedLocal();
+  S.pending = pending;
+  if(!pending.length) return;
+  const days = pending.length, tasks = pending.reduce((n,p)=>n+p.localTasks,0);
+  bar.hidden=false; bar.classList.remove('ok');
+  txt.innerHTML = `<b>${days} day${days===1?'':'s'} on this device ${days===1?'is':'are'} not in the shared log yet</b> `
+    + `(${tasks} task${tasks===1?'':'s'}, ${esc(pending[0].date)}${days>1?' to '+esc(pending[days-1].date):''}). `
+    + `They are safe, just not uploaded. <button class="btn" data-sbpush="1" style="padding:5px 11px;font-size:12.5px;margin-left:6px">Upload them now</button>`;
+}
+
 async function reloadEverything(){
+  if(cloud.ready()) await cloud.loadRole();
   S.cache.clear();
   S.projects = await store.get(K_PROJ) || S.projects;
   S.roster   = await store.get(K_ROSTER) || S.roster;
   S.day      = await loadDay(S.date);
   showStorageMode();
   render();
+  if(store.mode==='cloud') await checkUnsynced();
+}
+
+/* ---------- Untagged ----------
+   Reads every task still carrying no project, groups identical wording so one
+   decision covers every repeat, and writes the choice back across all days. */
+function normTask(t){ return String(t||'').toLowerCase().replace(/\s+/g,' ').trim(); }
+
+async function loadUntagged(){
+  (await store.all('standup:')).forEach(r=>{
+    const date=r.key.replace('standup:','');
+    if(!S.cache.has(date)) S.cache.set(date, normalizeDay(r.value));
+  });
+  const groups=new Map();
+  [...S.cache.entries()].forEach(([date,day])=>{
+    Object.entries(day.entries||{}).forEach(([mid,e])=>{
+      (e.tasks||[]).forEach((x,i)=>{
+        if(x.p) return;
+        const k=normTask(x.t); if(!k) return;
+        if(!groups.has(k)) groups.set(k,{text:x.t, n:0, who:new Set(), dates:[], hits:[], pick:''});
+        const g=groups.get(k);
+        g.n++; g.who.add(mid); g.dates.push(date); g.hits.push({date,mid,i});
+      });
+    });
+  });
+  S.untag=[...groups.values()].sort((a,b)=> b.n-a.n || a.text.localeCompare(b.text));
+}
+
+function renderUntagged(){
+  view().innerHTML = `<h2>Untagged tasks</h2><div class="empty">Reading the log…</div>`;
+  loadUntagged().then(paintUntagged);
+}
+
+function paintUntagged(){
+  const G=S.untag||[];
+  const total=G.reduce((n,g)=>n+g.n,0);
+  const done=G.filter(g=>g.pick).reduce((n,g)=>n+g.n,0);
+  if(!G.length){
+    view().innerHTML = `<h2>Untagged tasks</h2><div class="empty">Every task in the log has a project. Nothing to do here.</div>`;
+    return;
+  }
+  const opts = sel => `<option value="">— pick a project —</option>` +
+    S.projects.map(p=>`<option value="${p.id}" ${sel===p.id?'selected':''}>${esc(p.name)}</option>`).join('');
+  view().innerHTML = `
+    <h2>Untagged tasks</h2>
+    <p class="lede">${total} task${total===1?'':'s'} with no project, in ${G.length} distinct wording${G.length===1?'':'s'}. Repeats are grouped, so tagging the top of this list clears the most at once. Nothing saves until you press Apply.</p>
+    <div class="row" style="margin-bottom:16px">
+      <button class="btn primary" data-untagsave="1">Apply ${done} tagged task${done===1?'':'s'}</button>
+      <button class="btn" data-untagkw="1">Apply and learn the wording</button>
+      <span class="note">“Learn the wording” also adds each task's text as a keyword, so the same line tags itself next time.</span>
+    </div>
+    <div class="panel">
+      ${G.map((g,i)=>`
+        <div class="tgrow ${g.pick?'set':''}">
+          <span class="tgn">${g.n}×</span>
+          <span class="tgtext" title="${esc(g.text)}">${esc(g.text)}</span>
+          <span class="alias">${[...g.who].map(id=>esc((memberById(id)||{}).name||'?')).slice(0,3).join(', ')}${g.who.size>3?' +'+(g.who.size-3):''}</span>
+          <select data-untag="${i}">${opts(g.pick)}</select>
+        </div>`).join('')}
+    </div>`;
+}
+
+async function applyUntagged(learn){
+  const G=(S.untag||[]).filter(g=>g.pick);
+  if(!G.length){ toast('Nothing picked yet'); return; }
+  const touched=new Set();
+  let n=0;
+  G.forEach(g=>{
+    g.hits.forEach(h=>{
+      const day=S.cache.get(h.date); if(!day) return;
+      const e=day.entries[h.mid]; if(!e||!e.tasks[h.i]) return;
+      e.tasks[h.i].p=g.pick; touched.add(h.date); n++;
+    });
+    if(learn){
+      const pr=projectById(g.pick);
+      if(pr){ pr.keywords=[...new Set((pr.keywords||[]).concat([normTask(g.text)]))]; }
+    }
+  });
+  for(const date of touched){
+    const d=S.cache.get(date); d.updatedAt=new Date().toISOString();
+    await store.set(K_DAY(date), d);
+  }
+  if(learn) await saveProjects();
+  S.day=await loadDay(S.date);
+  toast(`Tagged ${n} task${n===1?'':'s'} across ${touched.size} day${touched.size===1?'':'s'}`);
+  await loadUntagged(); paintUntagged();
 }
 
 /* ---------- Projects ---------- */
@@ -1661,184 +1822,6 @@ async function retagAll(){
   toast(n?`Tagged ${n} task${n===1?'':'s'}`:'Nothing new to tag');
 }
 
-/* ---------- Report ---------- */
-async function ensureAllDaysCached(){
-  (await store.all('standup:')).forEach(r=>{
-    const date=r.key.replace('standup:','');
-    if(!S.cache.has(date)) S.cache.set(date, normalizeDay(r.value));
-  });
-}
-
-/* counts DAYS, not tasks — a project mentioned three times in one day is one day.
-   also rolls up attendance, task volume, and blocked/help days per person. */
-function computeReport(fromDate, toDate){
-  const days=[...S.cache.entries()]
-    .filter(([date])=>(!fromDate||date>=fromDate)&&(!toDate||date<=toDate));
-  const matrix={}, memberTotals={};
-  const activeDates=new Set();
-  const ensure=id=>{
-    if(!matrix[id]) matrix[id]={};
-    if(!memberTotals[id]) memberTotals[id]={daysReported:0,tasksLogged:0,blockedDays:0,helpDays:0,awayDays:0,leaveDays:0,projects:new Set()};
-    return memberTotals[id];
-  };
-  S.roster.forEach(m=>ensure(m.id));
-  days.forEach(([date,d])=>{
-    Object.entries(d.entries||{}).forEach(([id,e])=>{
-      if(!isCaptured(e)) return;
-      activeDates.add(date);
-      const mt=ensure(id);
-      mt.daysReported++;
-      if(e.awayType==='away') mt.awayDays++;
-      else if(e.awayType==='leave') mt.leaveDays++;
-      const flag=entryFlag(e);
-      if(flag==='blocked') mt.blockedDays++;
-      else if(flag==='help') mt.helpDays++;
-      const seenToday=new Set();
-      (e.tasks||[]).forEach(tk=>{
-        mt.tasksLogged++;
-        const key=tk.p||'_none';
-        if(!seenToday.has(key)){
-          seenToday.add(key);
-          matrix[id][key]=(matrix[id][key]||0)+1;
-          mt.projects.add(key);
-        }
-      });
-    });
-  });
-  const projectTotals={};
-  Object.values(matrix).forEach(row=>Object.entries(row).forEach(([k,v])=>{ projectTotals[k]=(projectTotals[k]||0)+v; }));
-  return {matrix, memberTotals, projectTotals, dayCount:activeDates.size};
-}
-
-function csvField(v){
-  v=String(v==null?'':v);
-  return /[",\n]/.test(v) ? '"'+v.replace(/"/g,'""')+'"' : v;
-}
-
-function buildReportCSV(){
-  const {matrix, memberTotals, projectTotals, dayCount}=computeReport(S.reportFrom, S.reportTo);
-  const projIds=Object.keys(projectTotals).sort((a,b)=>projectTotals[b]-projectTotals[a]);
-  const header=['Person','Days reported', ...projIds.map(k=>k==='_none'?'Untagged':projectName(k)),
-    'Blocked days','Needs-help days','Away days','Leave days','Tasks logged','Projects touched'];
-  const lines=[header.map(csvField).join(',')];
-  S.roster.forEach(m=>{
-    const mt=memberTotals[m.id]||{daysReported:0,tasksLogged:0,blockedDays:0,helpDays:0,awayDays:0,leaveDays:0,projects:new Set()};
-    const row=matrix[m.id]||{};
-    const line=[m.name, mt.daysReported, ...projIds.map(k=>row[k]||0),
-      mt.blockedDays||0, mt.helpDays||0, mt.awayDays||0, mt.leaveDays||0, mt.tasksLogged||0, mt.projects?mt.projects.size:0];
-    lines.push(line.map(csvField).join(','));
-  });
-  return lines.join('\n');
-}
-
-async function renderReport(){
-  view().innerHTML = `<h2>Report</h2><div class="empty">Reading the log…</div>`;
-  await ensureAllDaysCached();
-  if(!S.reportFrom){
-    const to=todayISO();
-    const d=new Date(); d.setDate(d.getDate()-29);
-    S.reportFrom=d.toISOString().slice(0,10);
-    S.reportTo=to;
-  }
-  paintReport();
-}
-
-function paintReport(){
-  const {matrix, memberTotals, projectTotals, dayCount}=computeReport(S.reportFrom, S.reportTo);
-  const projIds=Object.keys(projectTotals).sort((a,b)=>projectTotals[b]-projectTotals[a]);
-  const projLabel=k=>k==='_none'?'Untagged':esc(projectName(k));
-  const byProject = S.reportView==='project';
-
-  let matrixSection;
-  if(byProject){
-    matrixSection = `
-      <h2>Days per person, by project · ${dayCount} day${dayCount===1?'':'s'} in range</h2>
-      <div class="digest">
-        ${projIds.length ? projIds.map(k=>{
-          const rows=S.roster.map(m=>({m, days:(matrix[m.id]&&matrix[m.id][k])||0})).filter(r=>r.days>0).sort((a,b)=>b.days-a.days);
-          return `<div class="line">
-            <div class="line-name">${projLabel(k)}</div>
-            <div class="line-body">
-              ${rows.length?`<ul>${rows.map(r=>`<li><b>${esc(r.m.name)}</b>${isFormer(r.m)?' <span class="note">(former)</span>':''} — ${r.days} day${r.days===1?'':'s'}</li>`).join('')}</ul>`:'<span class="note">Nobody logged this project in range.</span>'}
-            </div>
-            <div><span class="tag">${projectTotals[k]} total</span></div>
-          </div>`;
-        }).join('') : '<div class="empty">No projects logged in this range.</div>'}
-      </div>`;
-  }else{
-    const bodyRows=S.roster.map(m=>{
-      const mt=memberTotals[m.id]||{daysReported:0,blockedDays:0,helpDays:0,awayDays:0,leaveDays:0};
-      const row=matrix[m.id]||{};
-      return `<tr>
-        <td>${esc(m.name)}${isFormer(m)?' <span class="note">(former)</span>':''}</td>
-        <td>${mt.daysReported||''}</td>
-        ${projIds.map(k=>`<td>${row[k]||''}</td>`).join('')}
-        <td>${mt.blockedDays||''}</td>
-        <td>${mt.helpDays||''}</td>
-        <td>${mt.awayDays||''}</td>
-        <td>${mt.leaveDays||''}</td>
-      </tr>`;
-    }).join('');
-    const totalsRow=`<tr class="rpt-total">
-      <td>Total</td><td>${dayCount}</td>
-      ${projIds.map(k=>`<td>${projectTotals[k]}</td>`).join('')}
-      <td colspan="4"></td>
-    </tr>`;
-    matrixSection = `
-      <h2>Days per project, by person · ${dayCount} day${dayCount===1?'':'s'} in range</h2>
-      <div class="rpt-wrap">
-        <table class="rpt-table">
-          <thead><tr>
-            <th>Person</th><th>Days reported</th>
-            ${projIds.map(k=>`<th>${projLabel(k)}</th>`).join('')}
-            <th>Blocked</th><th>Needs help</th><th>Away</th><th>Leave</th>
-          </tr></thead>
-          <tbody>${bodyRows}${totalsRow}</tbody>
-        </table>
-      </div>`;
-  }
-
-  view().innerHTML = `
-    <h2>Report</h2>
-    <p class="lede">Counts days, not tasks — working on the same project three times in one day still counts once. Pick a range to look at a sprint, a month, or everything logged.</p>
-
-    <div class="panel" style="margin-bottom:18px">
-      <div class="row">
-        <div class="field" style="margin:0"><label for="rpt-from">From</label><input type="date" id="rpt-from" value="${S.reportFrom}"></div>
-        <div class="field" style="margin:0"><label for="rpt-to">To</label><input type="date" id="rpt-to" value="${S.reportTo}"></div>
-        <button class="btn" data-rptrange="7">Last 7 days</button>
-        <button class="btn" data-rptrange="30">Last 30 days</button>
-        <button class="btn" data-rptrange="all">All time</button>
-        <button class="btn primary" data-rptcsv="1" style="margin-left:auto">Download CSV</button>
-      </div>
-      <div class="row" style="margin-top:12px">
-        <button class="btn ${byProject?'':'primary'}" data-rptview="person">By person</button>
-        <button class="btn ${byProject?'primary':''}" data-rptview="project">By project</button>
-      </div>
-    </div>
-
-    ${matrixSection}
-
-    <h2>Other measures</h2>
-    <div class="digest">
-      ${S.roster.map(m=>{
-        const mt=memberTotals[m.id]||{daysReported:0,tasksLogged:0,blockedDays:0,projects:new Set()};
-        const rate=dayCount?Math.round((mt.daysReported||0)/dayCount*100):0;
-        const avgTasks=mt.daysReported?(mt.tasksLogged/mt.daysReported).toFixed(1):'0.0';
-        const projCount=mt.projects?mt.projects.size:0;
-        return `<div class="line">
-          <div class="line-name">${esc(m.name)}</div>
-          <div class="line-body"><span class="note">Reported ${mt.daysReported||0}/${dayCount} days (${rate}%) · ${mt.tasksLogged||0} tasks logged · avg ${avgTasks}/day · ${projCount} project${projCount===1?'':'s'} touched</span></div>
-          <div>${mt.blockedDays?`<span class="tag block">${mt.blockedDays} blocked</span>`:''}</div>
-        </div>`;
-      }).join('')}
-    </div>
-    <p class="note" style="margin-top:10px">Reported-day rate and task volume are activity measures, not quality ones — a full picture of KPIs still needs your own read on what got shipped. Use the CSV to bring these numbers into whatever review process you already run.</p>`;
-
-  document.getElementById('rpt-from').addEventListener('change', e=>{ S.reportFrom=e.target.value; paintReport(); });
-  document.getElementById('rpt-to').addEventListener('change', e=>{ S.reportTo=e.target.value; paintReport(); });
-}
-
 /* ============================================================
    Events
    ============================================================ */
@@ -1861,30 +1844,20 @@ document.addEventListener('click', async e=>{
   const per=t.closest('[data-person]');
   if(per){ S.personId=per.dataset.person; renderPeople(); return; }
 
-  const awt=t.closest('[data-awaytype]');
-  if(awt){
-    const en=entryOf(S.active); const kind=awt.dataset.awaytype;
-    en.awayType = en.awayType===kind ? '' : kind;
-    if(en.awayType!=='away') en.awayProject='';
+  const st=t.closest('[data-status]');
+  if(st){
+    const en=entryOf(S.active);
+    en.status = en.status===st.dataset.status ? '' : st.dataset.status;
     en.touched=true; queueSave(); renderStandup(); return;
   }
 
-  const ts=t.closest('[data-taskstatus]');
-  if(ts){
-    const [i,status]=ts.dataset.taskstatus.split(':');
-    const en=entryOf(S.active); const tk=en.tasks[+i]; if(!tk) return;
-    tk.status = tk.status===status ? '' : status;
-    en.touched=true; queueSave(); paintTaskDetails(); return;
-  }
-
-  const th=t.closest('[data-taskhelp]');
-  if(th){
-    const [i,id]=th.dataset.taskhelp.split(':');
-    const en=entryOf(S.active); const tk=en.tasks[+i]; if(!tk) return;
-    tk.helpFrom=tk.helpFrom||[];
-    tk.helpFrom.includes(id) ? tk.helpFrom=tk.helpFrom.filter(x=>x!==id) : tk.helpFrom.push(id);
+  const hp=t.closest('[data-help]');
+  if(hp){
+    const en=entryOf(S.active); const id=hp.dataset.help;
+    en.helpFrom=en.helpFrom||[];
+    en.helpFrom.includes(id) ? en.helpFrom=en.helpFrom.filter(x=>x!==id) : en.helpFrom.push(id);
     en.touched=true; queueSave();
-    th.setAttribute('aria-pressed', String(tk.helpFrom.includes(id))); return;
+    hp.setAttribute('aria-pressed', String(en.helpFrom.includes(id))); return;
   }
 
   if(t.closest('[data-clear]')){
@@ -1971,11 +1944,12 @@ document.addEventListener('click', async e=>{
     msg.textContent='Signing in…';
     const ok = await cloud.signIn(email, pass).catch(()=>false);
     if(!ok){ msg.textContent = cloud.lastError || 'Could not sign in'; return; }
-    toast('Signed in'); await reloadEverything(); S.tab='sync'; render(); return;
+    await cloud.loadRole();
+    toast(cloud.viewer() ? 'Signed in — view only' : 'Signed in'); await reloadEverything(); S.tab='sync'; render(); return;
   }
   if(t.closest('[data-sbout]')){ cloud.signOut(); await reloadEverything(); S.tab='sync'; render(); return; }
   if(t.closest('[data-sbpush]')){
-    if(!confirm("Upload this device's data to the shared log? Days that exist in both are replaced by this device's copy.")) return;
+    if(!confirm("Upload this device's data to the shared log? Tasks from both copies are merged — nothing is deleted.")) return;
     await pushLocal(); return;
   }
   if(t.closest('[data-sbtest]')){
@@ -1983,6 +1957,9 @@ document.addEventListener('click', async e=>{
     catch(e){ toast('Could not reach the table — check the SQL ran'); }
     return;
   }
+
+  if(t.closest('[data-untagsave]')){ await applyUntagged(false); return; }
+  if(t.closest('[data-untagkw]')){ await applyUntagged(true); return; }
 
   if(t.closest('[data-projadd]')){
     const name=(prompt('Project name:')||'').trim();
@@ -1999,27 +1976,6 @@ document.addEventListener('click', async e=>{
     return;
   }
   if(t.closest('[data-retag]')){ await retagAll(); return; }
-
-  const rv=t.closest('[data-rptview]');
-  if(rv){ S.reportView = rv.dataset.rptview; paintReport(); return; }
-
-  const rr=t.closest('[data-rptrange]');
-  if(rr){
-    const kind=rr.dataset.rptrange;
-    if(kind==='all'){
-      const dates=[...S.cache.keys()].sort();
-      S.reportFrom = dates.length?dates[0]:todayISO();
-    }else{
-      const d=new Date(); d.setDate(d.getDate()-(+kind-1));
-      S.reportFrom = d.toISOString().slice(0,10);
-    }
-    S.reportTo = todayISO();
-    paintReport(); return;
-  }
-  if(t.closest('[data-rptcsv]')){
-    download(`standup-report-${S.reportFrom}_to_${S.reportTo}.csv`, buildReportCSV(), 'text/csv');
-    return;
-  }
 
   if(t.closest('[data-add]')){
     const id='m'+Date.now().toString(36);
@@ -2051,6 +2007,12 @@ document.addEventListener('change', async e=>{
     r.memberId=as.value; r.ambiguous=false;
     r.helpFrom=mentionsIn(r.items.join(' '), r.memberId).ids;
     paintParsed(); return;
+  }
+  const ut=e.target.closest('[data-untag]');
+  if(ut){
+    const g=S.untag[+ut.dataset.untag];
+    if(g){ g.pick=ut.value; paintUntagged(); }
+    return;
   }
   const tp=e.target.closest('[data-taskproj]');
   if(tp){
@@ -2097,8 +2059,10 @@ function showStorageMode(){
   const bar=document.getElementById('storagebar'), txt=document.getElementById('storagebar-text');
   if(store.mode==='cloud'){
     bar.hidden=false; bar.classList.add('ok');
-    txt.innerHTML=`Shared log — signed in as <b>${esc(cloud.session.email||'')}</b>. Your laptop and phone see the same notes.`;
-    setTimeout(()=>{bar.hidden=true;}, 7000);
+    txt.innerHTML = readOnly()
+      ? `<b>View only.</b> Signed in as ${esc(cloud.session.email||'')} — you can read the summary and each person's history, but not change anything.`
+      : `Shared log — signed in as <b>${esc(cloud.session.email||'')}</b>. Your laptop and phone see the same notes.`;
+    if(!readOnly()) setTimeout(()=>{bar.hidden=true;}, 7000);
     return;
   }
   if(store.mode==='memory'){
@@ -2151,5 +2115,6 @@ function showStorageMode(){
   showStorageMode();
   render();
   if(S._retagOnBoot){ S._retagOnBoot=false; await retagAll(); render(); }
+  if(store.mode==='cloud') await checkUnsynced();
 })();
 </script>
